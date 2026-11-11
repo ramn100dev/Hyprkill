@@ -17,9 +17,21 @@ hl.monitor({
     scale    = 1,                -- nativo puro. Si el texto es muy pequeño, sube a 1.6 o 1.25
 })
 
+-- Pantallas externas: se identifican por MODELO (desc:), no por puerto, porque
+-- por el mismo HDMI conecto cosas distintas.
+-- Tele LG: 1080p explícito ("highrr" elegía 800x600@60.317, más Hz que 1080p@60.00).
 hl.monitor({
-    output   = "HDMI-A-1",
-    mode     = "highrr",
+    output   = "desc:LG Electronics LG TV 0x01010101",
+    mode     = "1920x1080@60",
+    position = "auto-right",
+    scale    = 1,
+})
+
+-- Cualquier otra pantalla (p.ej. el monitor viejo A-17 de 1280x1024): modo nativo.
+-- Forzar 1080p aquí da "Input Signal out of Range" en monitores antiguos.
+hl.monitor({
+    output   = "",
+    mode     = "preferred",
     position = "auto-right",
     scale    = 1,
 })
@@ -30,7 +42,7 @@ hl.monitor({
 ---------------------
 
 local terminal    = "kitty"
-local fileManager = "kitty yazi"
+local fileManager = "thunar"
 local navigator   = "brave"
 
 
@@ -49,12 +61,13 @@ hl.on("hyprland.start", function()
     -- ofrecen compartir pantalla. greetd lanza Hyprland sin gestor de sesión systemd,
     -- así que nadie activaba ese target.
     hl.exec_cmd("systemctl --user start hyprland-session.target")
-    hl.exec_cmd("wl-clip-persist --clipboard primary")
+    hl.exec_cmd("wl-clip-persist --clipboard regular")
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("dunst")
     hl.exec_cmd("notify-send -i ~/.config/dunst/icons/death.png 'Bienvenido a Hyprkill'")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
-    hl.exec_cmd("hypridle")
+    -- hypridle vía guardián: retrasa la suspensión a >=20 min en el perfil "performance".
+    hl.exec_cmd("~/.local/bin/hypridle-guard.sh")
     hl.exec_cmd("waybar")
     -- Fondo inicial aleatorio de ~/Pictures/WallPaper/. Espera a que hyprpaper tenga su
     -- IPC listo (hasta ~6s) antes de pedir el fondo. SUPER+R reejecuta este mismo script.
@@ -181,6 +194,8 @@ hl.config({
         session_lock_xray       = true,
         force_default_wallpaper = 0,
         disable_hyprland_logo   = true,
+        -- VRR solo en ventanas a pantalla completa (2). Panel 240 Hz con VRR.
+        vrr                     = 2,
     },
 })
 
@@ -235,8 +250,8 @@ hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
 -- Kill active: two commands fire on the same key (visual effect + kill)
 -- hyprctl dispatch now requires Lua syntax in 0.55; old "killactive" string is rejected
 hl.bind(mainMod .. " + W", function()
-    hl.exec_cmd("kitty --app-id white -c .config/kitty/kitty.white.conf sleep 1")
-    hl.exec_cmd("mpv .config/hypr/parry-ultrakill.mp3")
+    hl.exec_cmd("kitty --app-id white -c ~/.config/kitty/kitty.white.conf sleep 1")
+    hl.exec_cmd("mpv --volume=50 ~/.config/hypr/parry-ultrakill.mp3")
     hl.exec_cmd([[bash -c "sleep 0.6  && hyprctl dispatch 'hl.dsp.window.close()'"]])
     hl.exec_cmd([[bash -c "sleep 0.65 && hyprctl dispatch 'hl.dsp.window.close()'"]])
 end)
@@ -249,9 +264,19 @@ hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("~/.local/bin/hyprpaper-random.sh"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
-hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("/opt/brave-bin/brave --ozone-platform=x11"))
+hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("brave --ozone-platform-hint=auto"))
 
-hl.bind("Print", hl.dsp.exec_cmd([[bash -c 'grim -g "$(slurp)" /tmp/screenshot.png && wl-copy < /tmp/screenshot.png && cp /tmp/screenshot.png ~/Pictures/Screenshots/Screenshot$(date +%Y-%m-%d_%H-%M-%S).png && notify-send -i ~/.config/dunst/icons/death.png "Captura guardada"']]))
+hl.bind("Print", hl.dsp.exec_cmd([[bash -c '
+cleanup() { kill "$hp" 2>/dev/null; hyprctl eval "hl.config({cursor = {invisible = false}})" >/dev/null; }
+trap cleanup EXIT
+hyprctl eval "hl.config({cursor = {invisible = true}})" >/dev/null
+sleep 0.1
+hyprpicker -r -z & hp=$!
+sleep 0.15
+hyprctl eval "hl.config({cursor = {invisible = false}})" >/dev/null
+geo="$(slurp)" || exit 0
+grim -g "$geo" /tmp/screenshot.png && wl-copy < /tmp/screenshot.png && cp /tmp/screenshot.png ~/Pictures/Screenshots/Screenshot$(date +%Y-%m-%d_%H-%M-%S).png && notify-send -i ~/.config/dunst/icons/death.png "Captura guardada"
+']]))
 hl.bind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun -theme ~/.config/rofi/config.rasi"))
 hl.bind("XF86Launch1",   hl.dsp.exec_cmd("wlogout -b 2"))
 
@@ -335,6 +360,15 @@ hl.window_rule({
     match  = { class = "^(Brave|xdg-desktop-portal-gtk)$" },
     float  = true,
     center = true,
+})
+
+-- Mezclador de audio (wiremix en kitty), abierto desde el icono de volumen de waybar.
+hl.window_rule({
+    name   = "wiremix-float",
+    match  = { class = "^wiremix$" },
+    float  = true,
+    center = true,
+    size   = "1000 600",
 })
 
 hl.window_rule({

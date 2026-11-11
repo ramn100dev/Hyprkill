@@ -85,7 +85,7 @@
       "default": ["󰕿", "󰖀", "󰕾"]
     },
     "tooltip": false,
-    "on-click": "pavucontrol"
+    "on-click": "kitty --class wiremix -e wiremix -v output"
   },
 
   "network": {

@@ -4,6 +4,7 @@ brave-bin
 brightnessctl
 btop
 dunst
+fastfetch
 file-roller
 fish
 git
@@ -18,6 +19,7 @@ hyprpolkitagent
 jq
 kitty
 lazygit
+libnotify
 libpulse
 loupe
 man-db
@@ -43,7 +45,6 @@ greetd-tuigreet
 ttf-jetbrains-mono-nerd
 ttf-vcr-osd-mono
 slurp
-supergfxctl
 sysstat
 ttf-nerd-fonts-symbols
 ttf-nerd-fonts-symbols-mono
@@ -56,14 +57,17 @@ wine
 wine-gecko
 wine-mono
 winetricks
+wiremix
 wireplumber
 wl-clip-persist
 wl-clipboard
 wlogout
 woff2-font-awesome
 xcb-imdkit
+xdg-desktop-portal-gtk
 xdg-desktop-portal-hyprland
 xdg-user-dirs-gtk
+xdg-utils
 xorg-server
 xorg-xinit
 playerctl
@@ -76,3 +80,10 @@ fd
 ripgrep
 fzf
 imagemagick
+thunar
+thunar-volman
+thunar-archive-plugin
+tumbler
+gvfs
+papirus-icon-theme
+papirus-folders

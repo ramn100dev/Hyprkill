@@ -1,0 +1,6 @@
+# Cambia el perfil de energía automáticamente al enchufar/desenchufar el portátil.
+# Sólo reacciona al adaptador de corriente (type=Mains, = ACAD); ignora la batería
+# (type=Battery) y el USB-PD (type=USB). Dispara un servicio systemd para tener
+# entorno/bus completos (no ejecuta powerprofilesctl directamente desde udev).
+SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="1", RUN+="/usr/bin/systemctl --no-block start power-autoswitch@ac.service"
+SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="0", RUN+="/usr/bin/systemctl --no-block start power-autoswitch@battery.service"

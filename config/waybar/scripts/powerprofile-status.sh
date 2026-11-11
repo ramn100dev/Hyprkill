@@ -10,5 +10,5 @@ case "$p" in
   *)            icon="󰈸"; label="$p" ;;
 esac
 
-printf '{"text":"%s","tooltip":"Perfil: %s\\nClic: cambiar","class":"%s"}\n' \
-  "$icon" "$label" "$p"
+printf '{"text":"%s","tooltip":"Perfil: %s\\nSuspensión: %s\\nClic: cambiar","class":"%s"}\n' \
+  "$icon" "$label" "$([ "$p" = performance ] && echo '≥20 min' || echo '10 min')" "$p"

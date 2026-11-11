@@ -4,7 +4,7 @@ OPTIONS="🔒 Lock\n🔁 Reboot\n🌙 Suspend\n🛑 Shutdown"
 
 CHOICE=$(echo -e "$OPTIONS" | wofi \
   --dmenu \
-  --style ~/.config/wofi/power-menu.css \
+  --style ~/.config/wofi/style.css \
   --columns 2 \
   --width 400 \
   --height 200 \

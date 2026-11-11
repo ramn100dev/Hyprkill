@@ -1,0 +1,10 @@
+// Permite que root (el servicio power-autoswitch@ lanzado por udev, sin sesión)
+// cambie el perfil de power-profiles-daemon. Sin esto, polkit lo deniega porque
+// switch-profile solo tiene allow_active=yes (requiere sesión activa).
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.freedesktop.UPower.PowerProfiles.switch-profile" ||
+         action.id == "org.freedesktop.UPower.PowerProfiles.hold-profile") &&
+        subject.user == "root") {
+        return polkit.Result.YES;
+    }
+});

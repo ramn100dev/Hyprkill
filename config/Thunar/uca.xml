@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<actions>
+<action>
+	<icon>kitty</icon>
+	<name>Open Terminal Here</name>
+	<submenu></submenu>
+	<unique-id>1781868614662453-1</unique-id>
+	<command>kitty --working-directory %f</command>
+	<description>Abrir una terminal kitty en esta carpeta</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+</action>
+<action>
+	<icon>yazi</icon>
+	<name>Open in Yazi</name>
+	<submenu></submenu>
+	<unique-id>1781868614662453-2</unique-id>
+	<command>kitty yazi %f</command>
+	<description>Abrir esta carpeta en yazi (gestor TUI)</description>
+	<range></range>
+	<patterns>*</patterns>
+	<startup-notify/>
+	<directories/>
+</action>
+</actions>

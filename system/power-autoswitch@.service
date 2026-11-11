@@ -1,0 +1,8 @@
+[Unit]
+Description=Auto perfil de energía (%i)
+After=power-profiles-daemon.service
+Wants=power-profiles-daemon.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/power-autoswitch %i

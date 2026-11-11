@@ -23,5 +23,8 @@ case "$next" in
   performance)  icon="󰓅"; label="Rendimiento" ;;
 esac
 
+# En "performance", hypridle-guard.sh retrasa la suspensión a >=20 min.
+[ "$next" = performance ] && label+=" · suspensión ≥20 min"
+
 notify-send -t 1500 -h string:x-canonical-private-synchronous:powerprofile \
   "$icon  Perfil de energía" "$label"

@@ -1,0 +1,46 @@
+#!/bin/bash
+# power-autoswitch — cambia el perfil de energía según el estado de la corriente.
+# Lo dispara la regla udev 99-power-autoswitch.rules al enchufar/desenchufar,
+# a través del servicio power-autoswitch@.service. También se ejecuta al arrancar
+# (power-autoswitch-boot.service) con el argumento "auto".
+#
+#   ac       -> perfil performance
+#   battery  -> perfil power-saver + baja el brillo al 75% (solo si estaba más alto)
+#   auto     -> detecta el estado actual y aplica lo que corresponda
+#
+# Nota: powerprofilesctl pasa por polkit; para que funcione desde un servicio de
+# root (sin sesión) hace falta la regla /etc/polkit-1/rules.d/49-power-autoswitch.rules
+
+set -u
+
+BRIGHTNESS_ON_BATTERY=75   # %
+
+apply_ac() {
+  powerprofilesctl set performance
+  brightnessctl set 100% >/dev/null
+}
+
+apply_battery() {
+  powerprofilesctl set power-saver
+  # baja el brillo al 75% SOLO si ahora mismo está por encima (para "bajarlo", no subirlo)
+  local cur
+  cur=$(brightnessctl -m 2>/dev/null | awk -F, '{gsub("%","",$4); print $4}')
+  if [ -n "$cur" ] && [ "$cur" -gt "$BRIGHTNESS_ON_BATTERY" ] 2>/dev/null; then
+    brightnessctl set "${BRIGHTNESS_ON_BATTERY}%" >/dev/null
+  fi
+}
+
+case "${1:-auto}" in
+  ac)      apply_ac ;;
+  battery) apply_battery ;;
+  auto)
+    online=0
+    for d in /sys/class/power_supply/*; do
+      [ "$(cat "$d/type" 2>/dev/null)" = "Mains" ] || continue
+      online=$(cat "$d/online" 2>/dev/null || echo 0)
+      break
+    done
+    if [ "$online" = "1" ]; then apply_ac; else apply_battery; fi
+    ;;
+  *) echo "uso: $0 {ac|battery|auto}" >&2; exit 1 ;;
+esac
