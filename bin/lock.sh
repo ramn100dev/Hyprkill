@@ -21,9 +21,9 @@
 #   lock.sh          -> bloquea: lanza vídeo, espera a que esté listo, hyprlock; al desbloquear quita el vídeo
 #   lock.sh revive   -> si ya está bloqueado, asegura el vídeo (reinicia solo si murió)
 #
-# En perfil de energía "performance" se omite el vídeo por completo: hyprlock se
-# lanza directamente sobre el wallpaper estático (ahorra GPU/CPU mientras el
-# portátil sigue trabajando bloqueado).
+# En perfil de energía "performance" se omite el vídeo por completo: hyprlock usa
+# como fondo un frame estático extraído del propio vídeo (lock-frame.png), así no
+# gasta GPU/CPU mientras el portátil sigue trabajando bloqueado.
 
 VIDEO="$HOME/.config/hypr/ultrakill.mp4"
 
@@ -68,12 +68,30 @@ wait_video_ready() {
     return 1
 }
 
-# En perfil "performance" el bloqueo NO usa vídeo: se queda el wallpaper estático
-# de hyprpaper (el fondo de hyprlock es transparente). El vídeo en bucle consumía
-# GPU/CPU sin parar mientras el equipo estaba bloqueado y en rendimiento debe
-# seguir trabajando sin ese gasto. En el resto de perfiles se mantiene igual.
+# En perfil "performance" el bloqueo NO usa vídeo: se usa un frame estático del
+# propio vídeo (lock-frame.png) como fondo de hyprlock. El vídeo en bucle
+# consumía GPU/CPU sin parar mientras el equipo estaba bloqueado y en rendimiento
+# debe seguir trabajando sin ese gasto. En el resto de perfiles se mantiene igual.
 video_disabled() {
     [ "$(powerprofilesctl get 2>/dev/null)" = performance ]
+}
+
+FRAME="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/lock-frame.png"
+LOCKCONF_SRC="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprlock.conf"
+LOCKCONF="${XDG_RUNTIME_DIR:-/tmp}/hyprlock-perf.conf"
+
+# Config de hyprlock para performance: copia de hyprlock.conf con el fondo
+# transparente sustituido por el frame del vídeo. Así hay una sola fuente de
+# verdad para etiquetas, campo de contraseña, etc.
+render_lock_conf() {
+    [ -r "$FRAME" ] && [ -r "$LOCKCONF_SRC" ] || return 1
+    awk -v img="$FRAME" '
+        /^[[:space:]]*background[[:space:]]*\{/ { inbg = 1; print; next }
+        inbg && /^[[:space:]]*path[[:space:]]*=/ { next }
+        inbg && /^[[:space:]]*color[[:space:]]*=/ { print "    path = " img; next }
+        { print }
+        inbg && /^[[:space:]]*\}/ { inbg = 0 }
+    ' "$LOCKCONF_SRC" > "$LOCKCONF.tmp" && mv "$LOCKCONF.tmp" "$LOCKCONF"
 }
 
 if video_disabled; then
@@ -84,7 +102,10 @@ if video_disabled; then
     if lock_active; then
         exit 0
     fi
-    exec hyprlock
+    if render_lock_conf; then
+        exec hyprlock -c "$LOCKCONF"
+    fi
+    exec hyprlock # sin frame disponible: fondo por defecto (transparente)
 fi
 
 # Modo reanimar: solo si realmente estamos bloqueados
