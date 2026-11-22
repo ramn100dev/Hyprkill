@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# hypridle-guard — arranca hypridle y ajusta la suspensión al perfil de energía.
+# hypridle-guard — arranca hypridle y ajusta el apagado al perfil de energía.
 #
-#   perfil performance  -> suspender por inactividad como MÍNIMO a los 20 min
-#   cualquier otro      -> lo que diga ~/.config/hypr/hypridle.conf (10 min)
+#   perfil performance  -> NO apaga la pantalla y NO suspende por inactividad.
+#                          Sí sigue atenuando (3 min) y bloqueando (6 min).
+#   cualquier otro      -> lo que diga ~/.config/hypr/hypridle.conf
 #
-# Solo cambia el apagado: atenuar (3 min), bloquear (6 min) y apagar la pantalla
-# (6.5 min) siguen igual. El equipo se sigue bloqueando; lo que se retrasa es la
-# suspensión a RAM, para que no se duerma mientras juegas/compilas.
+# Es decir: en rendimiento el equipo se queda encendido y desbloqueable, pero
+# se bloquea igual. Para volver a dormir/apagar pantalla basta cambiar de perfil
+# (o editar los timeouts en hypridle.conf para el modo normal).
 #
-# ¿Por qué un guardián? hypridle 0.1.8 no recarga su config en caliente ni acepta
-# overrides: lee un fichero al arrancar. Así que aquí se genera una copia en
-# $XDG_RUNTIME_DIR (con el timeout del listener que ejecuta `systemctl suspend`
-# subido a PERF_SUSPEND si toca) y se relanza `hypridle -c` cuando el perfil
-# cambia. ~/.config/hypr/hypridle.conf sigue siendo la única fuente de verdad.
+# ¿Por qué un guardián? hypridle 0.1.8 no recarga su config en caliente ni
+# acepta overrides: lee un fichero al arrancar. Así que aquí se genera una copia
+# en $XDG_RUNTIME_DIR y se relanza `hypridle -c` cuando el perfil cambia. En esa
+# copia se ELIMINAN los listeners que apagan la pantalla (dpms off) y que
+# suspenden (systemctl suspend) cuando el perfil es performance; el resto se
+# copia tal cual. ~/.config/hypr/hypridle.conf sigue siendo la única fuente de
+# verdad.
 #
 # Lo lanza Hyprland (hyprland.lua) en lugar de `hypridle` a secas.
 
@@ -20,28 +23,23 @@ set -u
 
 SRC="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hypridle.conf"
 RUN="${XDG_RUNTIME_DIR:-/tmp}/hypridle-guard.conf"
-PERF_SUSPEND=1200   # 20 min de suspensión mínima en modo rendimiento
-POLL=5              # segundos entre comprobaciones (perfil / hypridle vivo)
+POLL=5              # segundos entre comprobaciones (perfil / hypridle / config)
 
 log() { command -v logger >/dev/null 2>&1 && logger -t hypridle-guard -- "$*"; }
 
-# Copia SRC a RUN reescribiendo el `timeout` del listener que suspende, solo si
-# min > 0 y es mayor que el configurado. El resto del fichero, tal cual.
+# Copia SRC a RUN. En modo performance (perf=1) descarta los bloques `listener`
+# que apagan la pantalla o suspenden; en modo normal copia el fichero entero.
+# Un "bloque" va desde `listener {` hasta la línea que es sólo `}`.
 render() {
-    local min=$1
-    awk -v min="$min" '
-        function flush(   t) {
-            if (buf ~ /systemctl suspend/) {
-                if (match(buf, /timeout[[:space:]]*=[[:space:]]*[0-9]+/) > 0) {
-                    t = substr(buf, RSTART, RLENGTH)
-                    gsub(/[^0-9]/, "", t)
-                    if (min + 0 > 0 && t + 0 < min + 0)
-                        sub(/timeout[[:space:]]*=[[:space:]]*[0-9]+/, "timeout = " min, buf)
-                }
+    local perf=$1
+    awk -v perf="$perf" '
+        function flush() {
+            if (perf && (buf ~ /systemctl[[:space:]]+suspend/ ||
+                         buf ~ /dpms[[:space:]]*\([^)]*"off"/)) {
+                buf = ""; inblk = 0; return
             }
             printf "%s", buf
-            buf = ""
-            inblk = 0
+            buf = ""; inblk = 0
         }
         /^[[:space:]]*listener[[:space:]]*\{/ { inblk = 1; buf = $0 ORS; next }
         inblk {
@@ -75,7 +73,8 @@ fi
 exec 9>"$RUN.lock"
 flock -n 9 || exit 0
 
-last=""
+last_prof=""
+last_mtime=""
 while :; do
     # Si Hyprland ya no está (logout o reinicio del compositor), nos vamos y
     # dejamos de mantener un hypridle con la conexión Wayland muerta.
@@ -86,16 +85,21 @@ while :; do
     fi
 
     prof=$(powerprofilesctl get 2>/dev/null) || prof=balanced
+    mtime=$(stat -c %Y "$SRC" 2>/dev/null || echo 0)
 
-    min=0
-    [ "$prof" = performance ] && min=$PERF_SUSPEND
-
-    if [ "$prof" != "$last" ]; then
-        # Al arrancar (last="") también entra aquí: deja hypridle con la config buena.
-        if render "$min"; then
+    if [ "$prof" != "$last_prof" ] || [ "$mtime" != "$last_mtime" ]; then
+        # Al arrancar (last_prof="") también entra aquí: deja la config buena.
+        perf=0
+        [ "$prof" = performance ] && perf=1
+        if render "$perf"; then
             restart_idle
-            last=$prof
-            log "perfil=$prof -> suspensión mínima: ${min:-config}s"
+            last_prof=$prof
+            last_mtime=$mtime
+            if [ "$perf" = 1 ]; then
+                log "perfil=$prof -> sin apagado de pantalla ni suspensión; sólo atenuar y bloquear"
+            else
+                log "perfil=$prof -> apagado/suspensión según hypridle.conf"
+            fi
         fi
     elif ! running; then
         start_idle

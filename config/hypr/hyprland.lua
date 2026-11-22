@@ -66,7 +66,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("dunst")
     hl.exec_cmd("notify-send -i ~/.config/dunst/icons/death.png 'Bienvenido a Hyprkill'")
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
-    -- hypridle vía guardián: retrasa la suspensión a >=20 min en el perfil "performance".
+    -- hypridle vía guardián: en "performance" no apaga pantalla ni suspende; sólo bloquea.
     hl.exec_cmd("~/.local/bin/hypridle-guard.sh")
     hl.exec_cmd("waybar")
     -- Fondo inicial aleatorio de ~/Pictures/WallPaper/. Espera a que hyprpaper tenga su
