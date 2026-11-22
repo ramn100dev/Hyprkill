@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # hypridle-guard — arranca hypridle y ajusta el apagado al perfil de energía.
 #
-#   perfil performance  -> NO apaga la pantalla y NO suspende por inactividad.
-#                          Sí sigue atenuando (3 min) y bloqueando (6 min).
+#   perfil performance  -> NO suspende por inactividad.
+#                          Sí atentúa, bloquea y apaga la pantalla (negro).
 #   cualquier otro      -> lo que diga ~/.config/hypr/hypridle.conf
 #
-# Es decir: en rendimiento el equipo se queda encendido y desbloqueable, pero
-# se bloquea igual. Para volver a dormir/apagar pantalla basta cambiar de perfil
-# (o editar los timeouts en hypridle.conf para el modo normal).
+# Es decir: en rendimiento el equipo sigue trabajando y bloqueado; pasados unos
+# minutos la pantalla se apaga (negro) pero el portátil NO se suspende. Al volver,
+# el vídeo del bloqueo se reanima (lock.sh revive).
 #
 # ¿Por qué un guardián? hypridle 0.1.8 no recarga su config en caliente ni
 # acepta overrides: lee un fichero al arrancar. Así que aquí se genera una copia
 # en $XDG_RUNTIME_DIR y se relanza `hypridle -c` cuando el perfil cambia. En esa
-# copia se ELIMINAN los listeners que apagan la pantalla (dpms off) y que
-# suspenden (systemctl suspend) cuando el perfil es performance; el resto se
+# copia se ELIMINA el listener que suspende (systemctl suspend) cuando el perfil
+# es performance; el resto se
 # copia tal cual. ~/.config/hypr/hypridle.conf sigue siendo la única fuente de
 # verdad.
 #
@@ -27,19 +27,14 @@ POLL=5              # segundos entre comprobaciones (perfil / hypridle / config)
 
 log() { command -v logger >/dev/null 2>&1 && logger -t hypridle-guard -- "$*"; }
 
-# En rendimiento el bloqueo no lleva vídeo (ver lock.sh): si ya estábamos
-# bloqueados con el vídeo de otro perfil, lo quitamos para no gastar GPU/CPU.
-quita_video() { pkill -f 'mpvpaper.*ultrakill\.mp4' 2>/dev/null || true; }
-
-# Copia SRC a RUN. En modo performance (perf=1) descarta los bloques `listener`
-# que apagan la pantalla o suspenden; en modo normal copia el fichero entero.
+# Copia SRC a RUN. En modo performance (perf=1) descarta el bloque `listener`
+# que suspende; en modo normal copia el fichero entero.
 # Un "bloque" va desde `listener {` hasta la línea que es sólo `}`.
 render() {
     local perf=$1
     awk -v perf="$perf" '
         function flush() {
-            if (perf && (buf ~ /systemctl[[:space:]]+suspend/ ||
-                         buf ~ /dpms[[:space:]]*\([^)]*"off"/)) {
+            if (perf && buf ~ /systemctl[[:space:]]+suspend/) {
                 buf = ""; inblk = 0; return
             }
             printf "%s", buf
@@ -100,8 +95,7 @@ while :; do
             last_prof=$prof
             last_mtime=$mtime
             if [ "$perf" = 1 ]; then
-                quita_video
-                log "perfil=$prof -> sin apagado de pantalla ni suspensión; sólo atenuar y bloquear (sin vídeo)"
+                log "perfil=$prof -> sin suspensión; se mantiene atenuar, bloquear y apagar pantalla"
             else
                 log "perfil=$prof -> apagado/suspensión según hypridle.conf"
             fi
