@@ -20,6 +20,10 @@
 # Uso:
 #   lock.sh          -> bloquea: lanza vídeo, espera a que esté listo, hyprlock; al desbloquear quita el vídeo
 #   lock.sh revive   -> si ya está bloqueado, asegura el vídeo (reinicia solo si murió)
+#
+# En perfil de energía "performance" se omite el vídeo por completo: hyprlock se
+# lanza directamente sobre el wallpaper estático (ahorra GPU/CPU mientras el
+# portátil sigue trabajando bloqueado).
 
 VIDEO="$HOME/.config/hypr/ultrakill.mp4"
 
@@ -63,6 +67,25 @@ wait_video_ready() {
     sleep 0.5 # fallback: si no vemos la capa, espera fija antes de bloquear
     return 1
 }
+
+# En perfil "performance" el bloqueo NO usa vídeo: se queda el wallpaper estático
+# de hyprpaper (el fondo de hyprlock es transparente). El vídeo en bucle consumía
+# GPU/CPU sin parar mientras el equipo estaba bloqueado y en rendimiento debe
+# seguir trabajando sin ese gasto. En el resto de perfiles se mantiene igual.
+video_disabled() {
+    [ "$(powerprofilesctl get 2>/dev/null)" = performance ]
+}
+
+if video_disabled; then
+    kill_video # por si veníamos bloqueados con vídeo desde otro perfil
+    if [ "$1" = "revive" ]; then
+        exit 0
+    fi
+    if lock_active; then
+        exit 0
+    fi
+    exec hyprlock
+fi
 
 # Modo reanimar: solo si realmente estamos bloqueados
 if [ "$1" = "revive" ]; then

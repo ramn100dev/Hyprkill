@@ -27,6 +27,10 @@ POLL=5              # segundos entre comprobaciones (perfil / hypridle / config)
 
 log() { command -v logger >/dev/null 2>&1 && logger -t hypridle-guard -- "$*"; }
 
+# En rendimiento el bloqueo no lleva vídeo (ver lock.sh): si ya estábamos
+# bloqueados con el vídeo de otro perfil, lo quitamos para no gastar GPU/CPU.
+quita_video() { pkill -f 'mpvpaper.*ultrakill\.mp4' 2>/dev/null || true; }
+
 # Copia SRC a RUN. En modo performance (perf=1) descarta los bloques `listener`
 # que apagan la pantalla o suspenden; en modo normal copia el fichero entero.
 # Un "bloque" va desde `listener {` hasta la línea que es sólo `}`.
@@ -96,7 +100,8 @@ while :; do
             last_prof=$prof
             last_mtime=$mtime
             if [ "$perf" = 1 ]; then
-                log "perfil=$prof -> sin apagado de pantalla ni suspensión; sólo atenuar y bloquear"
+                quita_video
+                log "perfil=$prof -> sin apagado de pantalla ni suspensión; sólo atenuar y bloquear (sin vídeo)"
             else
                 log "perfil=$prof -> apagado/suspensión según hypridle.conf"
             fi
