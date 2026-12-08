@@ -249,13 +249,19 @@ local ctrlMod = "CTRL + SUPER"
 -- Main bindings
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
 
--- Kill active: two commands fire on the same key (visual effect + kill)
--- hyprctl dispatch now requires Lua syntax in 0.55; old "killactive" string is rejected
+-- Kill active: parpadeo y, cuando se va, se cierra la ventana que estaba activa
+-- AL PULSAR. El parpadeo es un shader de pantalla (instantáneo); abrir una
+-- ventana de kitty tardaba ~0,5 s, y mpv otro tanto en sonar.
 hl.bind(mainMod .. " + W", function()
-    hl.exec_cmd("kitty --app-id white -c ~/.config/kitty/kitty.white.conf sleep 1")
-    hl.exec_cmd("mpv --volume=50 ~/.config/hypr/parry-ultrakill.mp3")
-    hl.exec_cmd([[bash -c "sleep 0.6  && hyprctl dispatch 'hl.dsp.window.close()'"]])
-    hl.exec_cmd([[bash -c "sleep 0.65 && hyprctl dispatch 'hl.dsp.window.close()'"]])
+    local target = hl.get_active_window()
+    hl.exec_cmd("pw-play --volume=0.5 ~/.config/hypr/parry-ultrakill.wav")
+    hl.config({ decoration = { screen_shader = os.getenv("HOME") .. "/.config/hypr/flash.frag" } })
+    hl.timer(function()
+        hl.config({ decoration = { screen_shader = "" } })
+        if target then
+            hl.dispatch(hl.dsp.window.close({ window = target }))
+        end
+    end, { timeout = 500, type = "oneshot" })
 end)
 
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("~/.local/bin/lock.sh"))
