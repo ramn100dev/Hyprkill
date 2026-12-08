@@ -63,13 +63,12 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprland-session.target")
     hl.exec_cmd("wl-clip-persist --clipboard regular")
     hl.exec_cmd("hyprpaper")
-    hl.exec_cmd("dunst")
-    hl.exec_cmd("notify-send -i ~/.config/dunst/icons/death.png 'Bienvenido a Hyprkill'")
+    -- dunst va por su unidad systemd (lanzarlo además a mano dejaba dunst.service en
+    -- fallo). Primero se exporta el entorno; los avisos van después de arrancarlo.
+    hl.exec_cmd([[bash -c "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE; systemctl --user start hyprland-session.target; systemctl --user start dunst.service; notify-send -i ~/.config/dunst/icons/death.png 'Bienvenido a Hyprkill'; exec ~/.local/bin/battery-notify.sh"]])
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     -- hypridle vía guardián: en "performance" no suspende; sí bloquea y apaga pantalla.
     hl.exec_cmd("~/.local/bin/hypridle-guard.sh")
-    -- Avisos de batería: carga/descarga y 50, 25 y 5%.
-    hl.exec_cmd("~/.local/bin/battery-notify.sh")
     hl.exec_cmd("waybar")
     -- Fondo inicial aleatorio de ~/Pictures/WallPaper/. Espera a que hyprpaper tenga su
     -- IPC listo (hasta ~6s) antes de pedir el fondo. SUPER+R reejecuta este mismo script.
@@ -377,18 +376,4 @@ hl.window_rule({
     float  = true,
     center = true,
     size   = "1000 600",
-})
-
-hl.window_rule({
-    name  = "white-flash",
-    match = { class = "white" },
-    float   = true,
-    no_anim = true,
-    -- Tamaño EN PÍXELES del panel (eDP-1 = 2560x1600) para cubrir TODA la pantalla,
-    -- incluida la zona de la barra. Con "100% 100%" Hyprland recorta al área útil
-    -- (monitor menos los 62px que reserva waybar) y la ventana quedaba pequeña y
-    -- subida. La barra sigue viéndose porque va en capa superior (top).
-    -- Si cambias de monitor/resolución, ajusta estos dos números.
-    size    = "2560 1600",
-    move    = "0 0",
 })

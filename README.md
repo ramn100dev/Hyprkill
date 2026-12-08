@@ -59,18 +59,20 @@ Ex_Pics/   # screenshots used in this README
 
 - **Lock / suspend**: `hyprlock` (VCR OSD Mono clock over a video wallpaper) is
   launched by `hypridle`. `bin/hypridle-guard.sh` starts hypridle and, while the
-  power profile is `performance`, pushes the idle **suspend** timeout to 20 min
-  minimum. Dimming (3 min), locking (6 min) and screen off (6.5 min) don't change.
+  power profile is `performance`, removes the idle **suspend**. Dimming (3 min),
+  locking (6 min) and screen off (6.5 min) don't change.
 - **Power profiles**: `SUPER` + waybar icon cycles
   power-saver → balanced → performance. On AC the system switches to performance
   automatically, on battery to power-saver.
-- **Handy keybinds**: `SUPER+Return` terminal, `SUPER+Space` rofi, `SUPER+R`
+- **Handy keybinds**: `SUPER+T` terminal, `SUPER+Space` rofi, `SUPER+R`
   random wallpaper, `SUPER+L` lock, `SUPER+W` kill window (ULTRAKILL animation),
   `Print` screenshot to `~/Pictures/Screenshots`, `SUPER+M` exit.
 - The keyboard layout is Spanish (`kb_layout = "es"`) and the monitor rules in
   `hyprland.lua` are tuned for a 2560x1600 laptop panel + external screens; there
   is a wildcard rule at the end, so other monitors still work out of the box.
 - Wallpapers live in `~/Pictures/WallPaper/`; add your own there.
+- **Battery alerts**: `bin/battery-notify.sh` notifies on plug/unplug and at 50, 25
+  and 5%.
 
 ## Images
 
