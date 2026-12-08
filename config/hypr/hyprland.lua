@@ -68,6 +68,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     -- hypridle vía guardián: en "performance" no suspende; sí bloquea y apaga pantalla.
     hl.exec_cmd("~/.local/bin/hypridle-guard.sh")
+    -- Avisos de batería: carga/descarga y 50, 25 y 5%.
+    hl.exec_cmd("~/.local/bin/battery-notify.sh")
     hl.exec_cmd("waybar")
     -- Fondo inicial aleatorio de ~/Pictures/WallPaper/. Espera a que hyprpaper tenga su
     -- IPC listo (hasta ~6s) antes de pedir el fondo. SUPER+R reejecuta este mismo script.
