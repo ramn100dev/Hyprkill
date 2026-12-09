@@ -99,3 +99,6 @@ fftw
 ffmpeg
 x265
 libde265
+tesseract
+tesseract-data-spa
+tesseract-data-eng

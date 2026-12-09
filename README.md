@@ -69,10 +69,13 @@ Ex_Pics/   # screenshots used in this README
   `SUPER+M` exit.
 - **Screenshots**: [HyprCapture](https://github.com/gfhdhytghd/HyprCapture) (Hyprland
   plugin via `hyprpm`). `Print` region/window/monitor, `SHIFT+Print` fullscreen,
-  `CTRL+Print` editor (annotate/OCR), `ALT+Print` record. Saves to
+  `CTRL+Print` editor (annotate; press `O` for **Live Text**, Lens-style selectable
+  OCR via Tesseract, Spanish + English), `ALT+Print` record. Saves to
   `~/Pictures/Screenshots` and copies to clipboard. Run `hyprcapture-setup.sh` inside
-  Hyprland the first time and after every Hyprland update; until then `Print` falls
-  back to grim + slurp.
+  Hyprland once to install it. After a Hyprland update, `bin/hyprcapture-autoload.sh`
+  (autostart) notices the plugin no longer loads and rebuilds it in the background;
+  meanwhile `Print` falls back to grim + slurp. Rebuilding needs passwordless sudo
+  (hyprpm installs Hyprland headers with sudo).
 - The keyboard layout is Spanish (`kb_layout = "es"`) and the monitor rules in
   `hyprland.lua` are tuned for a 2560x1600 laptop panel + external screens; there
   is a wildcard rule at the end, so other monitors still work out of the box.

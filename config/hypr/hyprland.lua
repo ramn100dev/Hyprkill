@@ -71,7 +71,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("~/.local/bin/hypridle-guard.sh")
     hl.exec_cmd("waybar")
     -- Carga los plugins de hyprpm (HyprCapture). -n avisa si algo falla.
-    hl.exec_cmd("bash -c 'hyprpm reload -n && hyprctl reload'")
+    -- Si Hyprland se actualizó y el plugin ya no carga, lo recompila solo.
+    hl.exec_cmd("~/.local/bin/hyprcapture-autoload.sh")
     -- Fondo inicial aleatorio de ~/Pictures/WallPaper/. Espera a que hyprpaper tenga su
     -- IPC listo (hasta ~6s) antes de pedir el fondo. SUPER+R reejecuta este mismo script.
     hl.exec_cmd("bash -c 'for i in $(seq 1 20); do hyprctl hyprpaper listactive >/dev/null 2>&1 && break; sleep 0.3; done; ~/.local/bin/hyprpaper-random.sh'")
@@ -278,10 +279,10 @@ hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("brave --ozone-platform-hint=auto"))
 -- Capturas: HyprCapture (plugin de Hyprland, instalado con hyprpm).
 --   Print         -> seleccionar región / clic en ventana / clic en fondo = monitor
 --   SHIFT + Print -> pantalla completa
---   CTRL  + Print -> seleccionar y abrir el editor (anotar, OCR, fijar)
+--   CTRL  + Print -> seleccionar y abrir el editor (anotar, Live Text con O, fijar)
 --   ALT   + Print -> grabar vídeo (pulsar otra vez para parar)
--- Si el plugin no está cargado (p. ej. tras actualizar Hyprland, hasta hacer
--- `hyprpm update`), Print vuelve al método antiguo con grim + slurp.
+-- Si el plugin no está cargado (p. ej. mientras se recompila tras actualizar
+-- Hyprland), Print vuelve al método antiguo con grim + slurp.
 local legacyScreenshot = [[bash -c '
 cleanup() { kill "$hp" 2>/dev/null; hyprctl eval "hl.config({cursor = {invisible = false}})" >/dev/null; }
 trap cleanup EXIT
@@ -432,6 +433,11 @@ if hl.plugin and hl.plugin.hyprcapture then hl.config({
             notification_title_template = "Captura guardada",
             notification_body_template  = "{filename}",
             language                = "es",
+            -- Live Text (OCR tipo Google Lens): en el editor (CTRL+Print) pulsa O
+            -- y el texto de la captura queda remarcado y seleccionable.
+            ocr_mode                = "text_layer",
+            ocr_engine              = "tesseract",
+            ocr_languages           = "spa+eng",
         },
     },
 }) end
