@@ -17,7 +17,7 @@ REPO=https://github.com/gfhdhytghd/HyprCapture
 
 hyprpm update
 if ! hyprpm list 2>/dev/null | grep -qi hyprcapture; then
-  yes | hyprpm add "$REPO"
+  printf "y\n" | hyprpm add "$REPO"
 fi
 hyprpm enable hyprcapture
 hyprpm reload -n
