@@ -70,6 +70,8 @@ hl.on("hyprland.start", function()
     -- hypridle vía guardián: en "performance" no suspende; sí bloquea y apaga pantalla.
     hl.exec_cmd("~/.local/bin/hypridle-guard.sh")
     hl.exec_cmd("waybar")
+    -- Carga los plugins de hyprpm (HyprCapture). -n avisa si algo falla.
+    hl.exec_cmd("bash -c 'hyprpm reload -n && hyprctl reload'")
     -- Fondo inicial aleatorio de ~/Pictures/WallPaper/. Espera a que hyprpaper tenga su
     -- IPC listo (hasta ~6s) antes de pedir el fondo. SUPER+R reejecuta este mismo script.
     hl.exec_cmd("bash -c 'for i in $(seq 1 20); do hyprctl hyprpaper listactive >/dev/null 2>&1 && break; sleep 0.3; done; ~/.local/bin/hyprpaper-random.sh'")
@@ -121,7 +123,7 @@ hl.config({
         },
 
         resize_on_border = true,
-        allow_tearing    = false,
+        allow_tearing    = true,   -- solo afecta a ventanas con la regla "immediate" (juegos, ver abajo)
         layout           = "dwindle",
     },
 
@@ -273,7 +275,14 @@ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("brave --ozone-platform-hint=auto"))
 
-hl.bind("Print", hl.dsp.exec_cmd([[bash -c '
+-- Capturas: HyprCapture (plugin de Hyprland, instalado con hyprpm).
+--   Print         -> seleccionar región / clic en ventana / clic en fondo = monitor
+--   SHIFT + Print -> pantalla completa
+--   CTRL  + Print -> seleccionar y abrir el editor (anotar, OCR, fijar)
+--   ALT   + Print -> grabar vídeo (pulsar otra vez para parar)
+-- Si el plugin no está cargado (p. ej. tras actualizar Hyprland, hasta hacer
+-- `hyprpm update`), Print vuelve al método antiguo con grim + slurp.
+local legacyScreenshot = [[bash -c '
 cleanup() { kill "$hp" 2>/dev/null; hyprctl eval "hl.config({cursor = {invisible = false}})" >/dev/null; }
 trap cleanup EXIT
 hyprctl eval "hl.config({cursor = {invisible = true}})" >/dev/null
@@ -283,7 +292,21 @@ sleep 0.15
 hyprctl eval "hl.config({cursor = {invisible = false}})" >/dev/null
 geo="$(slurp)" || exit 0
 grim -g "$geo" /tmp/screenshot.png && wl-copy < /tmp/screenshot.png && cp /tmp/screenshot.png ~/Pictures/Screenshots/Screenshot$(date +%Y-%m-%d_%H-%M-%S).png && notify-send -i ~/.config/dunst/icons/death.png "Captura guardada"
-']]))
+']]
+
+local function hyprcapture(fn, ...)
+    local hc = hl.plugin and hl.plugin.hyprcapture
+    if hc and hc[fn] then
+        hc[fn](...)
+    else
+        hl.exec_cmd(legacyScreenshot)
+    end
+end
+
+hl.bind("Print",         function() hyprcapture("open") end)
+hl.bind("SHIFT + Print", function() hyprcapture("open", "fullscreen") end)
+hl.bind("CTRL + Print",  function() hyprcapture("open_editor") end)
+hl.bind("ALT + Print",   function() hyprcapture("record_toggle") end)
 hl.bind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun -theme ~/.config/rofi/config.rasi"))
 hl.bind("XF86Launch1",   hl.dsp.exec_cmd("wlogout -b 2"))
 
@@ -377,3 +400,38 @@ hl.window_rule({
     center = true,
     size   = "1000 600",
 })
+
+-- Juegos de Steam (Proton/XWayland usan clase steam_app_<id>) y gamescope.
+--  - content "game": Hyprland sabe que es un juego (lo usa VRR y la regla de tearing).
+--  - idle_inhibit "fullscreen": no bloquea/apaga la pantalla mientras juegas en pantalla completa.
+--  - immediate: presenta sin esperar al vsync (menos latencia). SOLO tiene efecto si
+--    general.allow_tearing = true (activado). Con VRR, solo se nota por encima de 240 FPS.
+hl.window_rule({
+    name         = "games",
+    match        = { class = "^(steam_app_.*|gamescope)$" },
+    content      = "game",
+    idle_inhibit = "fullscreen",
+    immediate    = true,
+})
+
+-- HyprCapture: mismas costumbres que el script antiguo (guarda en
+-- ~/Pictures/Screenshots y copia al portapapeles), en español y avisando por dunst.
+-- Solo si el plugin ya está cargado (si no, Hyprland marca las claves como
+-- desconocidas). Al arrancar, "hyprpm reload" carga el plugin y luego recarga la config.
+if hl.plugin and hl.plugin.hyprcapture then hl.config({
+    plugin = {
+        hyprcapture = {
+            default_mode            = "region",
+            save                    = true,
+            clipboard               = true,
+            save_dir                = "~/Pictures/Screenshots",
+            filename_template       = "Screenshot%Y-%m-%d_%H-%M-%S.png",
+            record_save_dir         = "~/Videos/Screenrecords",
+            record_fps              = 60,
+            notification_backend    = "system",
+            notification_title_template = "Captura guardada",
+            notification_body_template  = "{filename}",
+            language                = "es",
+        },
+    },
+}) end

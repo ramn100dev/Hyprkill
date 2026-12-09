@@ -66,7 +66,13 @@ Ex_Pics/   # screenshots used in this README
   automatically, on battery to power-saver.
 - **Handy keybinds**: `SUPER+T` terminal, `SUPER+Space` rofi, `SUPER+R`
   random wallpaper, `SUPER+L` lock, `SUPER+W` kill window (ULTRAKILL animation),
-  `Print` screenshot to `~/Pictures/Screenshots`, `SUPER+M` exit.
+  `SUPER+M` exit.
+- **Screenshots**: [HyprCapture](https://github.com/gfhdhytghd/HyprCapture) (Hyprland
+  plugin via `hyprpm`). `Print` region/window/monitor, `SHIFT+Print` fullscreen,
+  `CTRL+Print` editor (annotate/OCR), `ALT+Print` record. Saves to
+  `~/Pictures/Screenshots` and copies to clipboard. Run `hyprcapture-setup.sh` inside
+  Hyprland the first time and after every Hyprland update; until then `Print` falls
+  back to grim + slurp.
 - The keyboard layout is Spanish (`kb_layout = "es"`) and the monitor rules in
   `hyprland.lua` are tuned for a 2560x1600 laptop panel + external screens; there
   is a wildcard rule at the end, so other monitors still work out of the box.

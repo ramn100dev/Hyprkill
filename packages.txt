@@ -87,3 +87,15 @@ tumbler
 gvfs
 papirus-icon-theme
 papirus-folders
+hyprpm
+cmake
+cpio
+nlohmann-json
+qt6-svg
+qt6-wayland
+layer-shell-qt
+libpipewire
+fftw
+ffmpeg
+x265
+libde265
