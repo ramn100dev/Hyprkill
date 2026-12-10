@@ -103,6 +103,23 @@ if [ -d "$DOTS_DIR/applications" ]; then
   xdg-mime default thunar.desktop inode/directory 2>/dev/null || true
 fi
 
+# Visor de imágenes y descompresor: imv + xarchiver (nada de GNOME/libadwaita,
+# antes eran loupe y file-roller). imv-dir abre la imagen y deja recorrer el
+# resto de la carpeta con las flechas. La lista de comprimidos va acotada a mano
+# para que xarchiver no se quede con .docx/.odt/.epub/.apk (son zips por dentro).
+if command -v xdg-mime >/dev/null; then
+  xdg-mime default imv-dir.desktop \
+    image/png image/jpeg image/jpg image/gif image/webp image/bmp image/tiff \
+    image/avif image/heif image/jxl image/x-tga image/x-portable-pixmap 2>/dev/null || true
+  xdg-mime default xarchiver.desktop \
+    application/zip application/x-zip-compressed application/x-7z-compressed \
+    application/vnd.rar application/x-rar application/x-tar application/gzip \
+    application/x-compressed-tar application/x-bzip2 application/x-bzip2-compressed-tar \
+    application/x-xz application/x-xz-compressed-tar application/zstd \
+    application/x-zstd-compressed-tar application/x-lz4 application/x-lzma \
+    application/x-lzma-compressed-tar application/x-cpio application/x-cd-image 2>/dev/null || true
+fi
+
 # Iconos: Papirus-Dark (carpetas/archivos con color, más vistoso que Adwaita).
 # En un Arch recién instalado no existe ~/.config/gtk-*/settings.ini, así que hay
 # que CREARLO: antes sólo se reescribía si ya existía y el rice salía con el tema
@@ -132,7 +149,7 @@ cat > "$HOME/.config/gtk-3.0/gtk.css" <<'EOF'
 /* hyprkill rice — paleta completa sobre Adwaita-dark.
    Redefine los colores con nombre de Adwaita para que TODA la ventana
    (fondo, barras, panel lateral, área de archivos, texto, bordes) adopte
-   el dark del rice, no sólo el acento. Apps GTK3: Thunar, file-roller... */
+   el dark del rice, no sólo el acento. Apps GTK3: Thunar, xarchiver... */
 
 /* --- paleta rice --- */
 @define-color rice_bg      #1c262b;

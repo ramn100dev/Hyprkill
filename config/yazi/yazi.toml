@@ -22,7 +22,7 @@ image_delay   = 30
 image_filter  = "triangle"
 image_quality = 90
 
-# Abridores: texto -> neovim; el resto -> la app por defecto (loupe, vlc, brave...)
+# Abridores: texto -> neovim; el resto -> la app por defecto (imv, mpv, brave...)
 [opener]
 edit = [
 	{ run = 'nvim "$@"', desc = "Editar", block = true, for = "unix" },

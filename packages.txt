@@ -5,7 +5,7 @@ brightnessctl
 btop
 dunst
 fastfetch
-file-roller
+xarchiver
 fish
 git
 grim
@@ -21,7 +21,7 @@ kitty
 lazygit
 libnotify
 libpulse
-loupe
+imv
 man-db
 mpv
 mpvpaper

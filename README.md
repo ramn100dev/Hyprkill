@@ -37,6 +37,8 @@ chmod +x install.sh
   Because they are symlinks, editing the repo edits the live rice.
 - Creates the GTK config (Adwaita-dark + Papirus-Dark icons) and the rice colour
   palette for GTK3 apps (`~/.config/gtk-3.0/gtk.css`).
+- Sets the default apps: Thunar for folders, `imv` for images and `xarchiver` for
+  archives (no GNOME/libadwaita apps).
 - Copies the wallpapers from `Pictures/WallPaper/` to `~/Pictures/WallPaper/`
   (never overwrites existing files).
 - Sets up the system side: `greetd` + `tuigreet` themed greeter, NetworkManager,
