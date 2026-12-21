@@ -10,12 +10,19 @@
 ---- MONITORS ----
 ------------------
 
-hl.monitor({
-    output   = "eDP-1",
-    mode     = "highres",        -- coge automáticamente la resolución más alta (no fija). En este panel = 2560x1600@240
-    position = "0x0",
-    scale    = 1,                -- nativo puro. Si el texto es muy pequeño, sube a 1.6 o 1.25
-})
+-- Pantalla del portátil: se llama eDP-1 en modo híbrido (AMD) y eDP-2 con el MUX
+-- en discreta (NVIDIA). Misma regla para las dos.
+for _, edp in ipairs({ "eDP-1", "eDP-2" }) do
+    hl.monitor({
+        output   = edp,
+        mode     = "2560x1600@240",
+        position = "0x0",
+        scale    = 1,            -- nativo puro. Si el texto es muy pequeño, sube a 1.6 o 1.25
+    })
+end
+-- El escritorio 1 siempre en el portátil (por modelo del panel, vale para eDP-1 y eDP-2).
+-- Sin esto, en modo discreta el HDMI se detecta antes y se queda con el 1.
+hl.workspace_rule({ workspace = "1", monitor = "desc:Chimei Innolux Corporation 0x1652", default = true })
 
 -- Pantallas externas: se identifican por MODELO (desc:), no por puerto, porque
 -- por el mismo HDMI conecto cosas distintas.
@@ -70,6 +77,8 @@ hl.on("hyprland.start", function()
     -- hypridle vía guardián: en "performance" no suspende; sí bloquea y apaga pantalla.
     hl.exec_cmd("~/.local/bin/hypridle-guard.sh")
     hl.exec_cmd("waybar")
+    -- MUX GPU: avisa si el modo grabado no coincide con el actual (enchufado/batería)
+    hl.exec_cmd("~/.local/bin/gpu-mux-notify.sh --startup")
     -- Carga los plugins de hyprpm (HyprCapture). -n avisa si algo falla.
     -- Si Hyprland se actualizó y el plugin ya no carga, lo recompila solo.
     hl.exec_cmd("~/.local/bin/hyprcapture-autoload.sh")
@@ -323,6 +332,10 @@ hl.bind(ctrlMod .. " + right", hl.dsp.window.move({ direction = "right" }))
 hl.bind(ctrlMod .. " + up",    hl.dsp.window.move({ direction = "up"    }))
 hl.bind(ctrlMod .. " + down",  hl.dsp.window.move({ direction = "down"  }))
 
+-- Mandar la ventana al otro monitor (funciona sea cual sea su tamaño)
+hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ monitor = "+1" }))
+hl.bind(mainMod .. " + SHIFT + left",  hl.dsp.window.move({ monitor = "-1" }))
+
 -- Switch workspaces / move windows to workspace (1–10, key 0 = workspace 10)
 for i = 1, 10 do
     local key = i % 10
@@ -332,10 +345,6 @@ end
 
 -- Special workspace (scratchpad)
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
--- Mandar la ventana al otro monitor (funciona sea cual sea su tamaño)
-hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ monitor = "+1" }))
-hl.bind(mainMod .. " + SHIFT + left",  hl.dsp.window.move({ monitor = "-1" }))
-
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Scroll through workspaces

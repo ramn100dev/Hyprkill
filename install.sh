@@ -269,6 +269,11 @@ if [ -d "$DOTS_DIR/system" ]; then
   sudo install -m644 "$DOTS_DIR/system/power-autoswitch@.service"   /etc/systemd/system/power-autoswitch@.service
   sudo install -m644 "$DOTS_DIR/system/power-autoswitch-boot.service" /etc/systemd/system/power-autoswitch-boot.service
   sudo install -m644 "$DOTS_DIR/system/49-power-autoswitch.rules"   /etc/polkit-1/rules.d/49-power-autoswitch.rules
+  # MUX de la GPU (HP OMEN): estado + lanzador de Hyprland que elige GPU según el MUX
+  sudo install -m755 "$DOTS_DIR/system/gpu-mux-state"     /usr/local/bin/gpu-mux-state
+  sudo install -m755 "$DOTS_DIR/system/hyprland-session"  /usr/local/bin/hyprland-session
+  sudo install -m644 "$DOTS_DIR/system/hyprland-gpu.desktop" /usr/share/wayland-sessions/hyprland-gpu.desktop
+  sudo sed -i 's|--cmd start-hyprland|--cmd /usr/local/bin/hyprland-session|' /etc/greetd/config.toml 2>/dev/null || true
   sudo systemctl daemon-reload
   sudo systemctl enable power-autoswitch-boot.service
   sudo udevadm control --reload-rules

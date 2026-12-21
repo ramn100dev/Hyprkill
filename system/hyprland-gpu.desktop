@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Hyprland (hyprkill)
+Comment=Hyprland eligiendo GPU según el MUX (híbrido / discreta)
+Exec=/usr/local/bin/hyprland-session
+Type=Application
+DesktopNames=Hyprland
+Keywords=tiling;wayland;compositor;

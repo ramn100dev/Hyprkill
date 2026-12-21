@@ -109,3 +109,12 @@ tooltip {
   border-radius: 0px;
 }
 
+
+/* MUX de la GPU: rojo cuando la RTX lleva la pantalla (modo discreta),
+   ámbar parpadeando suave si hay un cambio pendiente de reinicio. */
+#custom-powerprofile.mux {
+  color: #ff2a2a;
+}
+#custom-powerprofile.mux-pending {
+  color: #ffb000;
+}

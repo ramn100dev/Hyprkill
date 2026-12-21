@@ -8,6 +8,11 @@
 #   battery  -> perfil power-saver + baja el brillo al 75% (solo si estaba más alto)
 #   auto     -> detecta el estado actual y aplica lo que corresponda
 #
+# Además deja grabado el MUX de la GPU (hp-wmi gpu_mux_mode) para el PRÓXIMO
+# arranque: enchufado -> discreta (1), batería -> híbrido (0). El MUX solo cambia
+# al reiniciar, así que si no coincide con el actual se avisa al usuario con una
+# notificación (gpu-mux-notify.sh) que permite reiniciar.
+#
 # Nota: powerprofilesctl pasa por polkit; para que funcione desde un servicio de
 # root (sin sesión) hace falta la regla /etc/polkit-1/rules.d/49-power-autoswitch.rules
 
@@ -15,12 +20,35 @@ set -u
 
 BRIGHTNESS_ON_BATTERY=75   # %
 
+MUX=/sys/devices/platform/hp-wmi/gpu_mux_mode
+
+set_mux() { # 0 = híbrido, 1 = discreta
+  [ -w "$MUX" ] || return 0
+  [ "$(cat "$MUX")" = "$1" ] || echo "$1" > "$MUX"
+}
+
+# Lanza el aviso en la sesión gráfica de cada usuario conectado (si la hay).
+notify_users() {
+  local bus uid user home
+  for bus in /run/user/*/bus; do
+    [ -S "$bus" ] || continue
+    uid=$(basename "$(dirname "$bus")")
+    user=$(id -nu "$uid" 2>/dev/null) || continue
+    home=$(getent passwd "$user" | cut -d: -f6)
+    [ -x "$home/.local/bin/gpu-mux-notify.sh" ] || continue
+    systemd-run --user --machine="$user@" --collect --quiet \
+      "$home/.local/bin/gpu-mux-notify.sh" 2>/dev/null || true
+  done
+}
+
 apply_ac() {
+  set_mux 1
   powerprofilesctl set performance
   brightnessctl set 100% >/dev/null
 }
 
 apply_battery() {
+  set_mux 0
   powerprofilesctl set power-saver
   # baja el brillo al 75% SOLO si ahora mismo está por encima (para "bajarlo", no subirlo)
   local cur
@@ -31,8 +59,8 @@ apply_battery() {
 }
 
 case "${1:-auto}" in
-  ac)      apply_ac ;;
-  battery) apply_battery ;;
+  ac)      apply_ac;      notify_users ;;
+  battery) apply_battery; notify_users ;;
   auto)
     online=0
     for d in /sys/class/power_supply/*; do

@@ -1,0 +1,26 @@
+#!/bin/bash
+# hyprland-session — lanza Hyprland eligiendo la GPU según el MUX.
+#   híbrido  : AMD (pantalla interna) primero + NVIDIA (HDMI/USB-C) segunda.
+#   discreta : NVIDIA primero (lleva la pantalla) + AMD segunda (USB-C) + variables NVIDIA para VA-API/GLX.
+# Si algo no se detecta, arranca Hyprland tal cual (como antes).
+eval "$(/usr/local/bin/gpu-mux-state 2>/dev/null)"
+
+drv() { basename "$(readlink -f /sys/class/drm/$1/device/driver)"; }
+nv= amd=
+for c in /sys/class/drm/card[0-9]; do
+  n=$(basename "$c")
+  case "$(drv "$n")" in nvidia) nv=$n ;; amdgpu) amd=$n ;; esac
+done
+
+if [ "$active" = discrete ] && [ -n "$nv" ]; then
+  export AQ_DRM_DEVICES="/dev/dri/$nv${amd:+:/dev/dri/$amd}"
+  export LIBVA_DRIVER_NAME=nvidia
+  export __GLX_VENDOR_LIBRARY_NAME=nvidia
+  export NVD_BACKEND=direct
+  export HYPRKILL_GPU=discrete
+elif [ "$active" = hybrid ] && [ -n "$amd" ]; then
+  export AQ_DRM_DEVICES="/dev/dri/$amd${nv:+:/dev/dri/$nv}"
+  export HYPRKILL_GPU=hybrid
+fi
+
+exec /usr/bin/start-hyprland "$@"

@@ -1,0 +1,40 @@
+#!/bin/bash
+# gpu-mux-state — estado del MUX del HP OMEN (hp-wmi gpu_mux_mode).
+# Imprime líneas clave=valor (para hacer: eval "$(gpu-mux-state)"):
+#   active   = hybrid | discrete | unknown  -> lo que usa la pantalla en ESTE arranque
+#   pending  = hybrid | discrete | unknown  -> lo que hay grabado para el PRÓXIMO arranque
+#   ac       = 1 | 0                         -> cargador enchufado
+#   want     = hybrid | discrete             -> lo que toca según la corriente
+#   edp_card = cardN                         -> tarjeta DRM que lleva la pantalla interna
+MUX=/sys/devices/platform/hp-wmi/gpu_mux_mode
+
+active=unknown edp_card=
+for c in /sys/class/drm/card*-eDP-*; do
+  [ "$(cat "$c/status" 2>/dev/null)" = connected ] || continue
+  card=$(basename "$c"); card=${card%%-*}
+  edp_card=$card
+  case "$(basename "$(readlink -f /sys/class/drm/$card/device/driver)")" in
+    nvidia) active=discrete ;;
+    amdgpu) active=hybrid ;;
+  esac
+  break
+done
+
+case "$(cat "$MUX" 2>/dev/null)" in
+  0) pending=hybrid ;;
+  1) pending=discrete ;;
+  *) pending=unknown ;;
+esac
+
+ac=0
+for d in /sys/class/power_supply/*; do
+  [ "$(cat "$d/type" 2>/dev/null)" = Mains ] || continue
+  ac=$(cat "$d/online" 2>/dev/null || echo 0); break
+done
+[ "$ac" = 1 ] && want=discrete || want=hybrid
+
+echo "active=$active"
+echo "pending=$pending"
+echo "ac=$ac"
+echo "want=$want"
+echo "edp_card=$edp_card"
