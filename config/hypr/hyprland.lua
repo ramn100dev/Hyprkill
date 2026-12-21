@@ -23,7 +23,7 @@ hl.monitor({
 hl.monitor({
     output   = "desc:LG Electronics LG TV 0x01010101",
     mode     = "1920x1080@60",
-    position = "auto-right",
+    position = "auto-center-right",  -- centrado en vertical respecto al portátil (si no, al arrastrar ventanas altas su centro cae fuera del monitor)
     scale    = 1,
 })
 
@@ -32,7 +32,7 @@ hl.monitor({
 hl.monitor({
     output   = "",
     mode     = "preferred",
-    position = "auto-right",
+    position = "auto-center-right",  -- centrado en vertical respecto al portátil (si no, al arrastrar ventanas altas su centro cae fuera del monitor)
     scale    = 1,
 })
 
@@ -332,6 +332,10 @@ end
 
 -- Special workspace (scratchpad)
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
+-- Mandar la ventana al otro monitor (funciona sea cual sea su tamaño)
+hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.move({ monitor = "+1" }))
+hl.bind(mainMod .. " + SHIFT + left",  hl.dsp.window.move({ monitor = "-1" }))
+
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
 
 -- Scroll through workspaces
