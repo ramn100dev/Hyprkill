@@ -2,7 +2,7 @@
 # gpu-mux-notify.sh — avisa si el MUX grabado no coincide con el que está en uso.
 # Lo lanzan power-autoswitch (al enchufar/desenchufar) y el autostart de Hyprland.
 #   Botón "Reiniciar ahora" (clic central en dunst) -> reinicia para aplicarlo.
-#   Clic izquierdo -> cerrar ("luego"). Se aplicará en el siguiente reinicio.
+#   Clic izquierdo o 30 s sin tocarla -> se cierra ("luego"). Se aplicará en el siguiente reinicio.
 #   --startup : espera a que dunst esté arriba (autostart).
 
 ICON="$HOME/.config/dunst/icons/death.png"
@@ -41,7 +41,7 @@ else
 fi
 body+=$'\n'"Clic central: reiniciar ahora · clic: luego"
 
-act=$(notify-send -a GPU -u normal -t 0 -i "$ICON" \
+act=$(notify-send -a GPU -u normal -t 30000 -i "$ICON" \
   -h string:x-dunst-stack-tag:$TAG \
   -A "default=Reiniciar ahora" \
   "$title" "$body")
