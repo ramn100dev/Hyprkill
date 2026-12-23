@@ -265,7 +265,7 @@ hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
 -- ventana de kitty tardaba ~0,5 s, y mpv otro tanto en sonar.
 hl.bind(mainMod .. " + W", function()
     local target = hl.get_active_window()
-    hl.exec_cmd("pw-play --volume=0.5 ~/.config/hypr/parry-ultrakill.wav")
+    hl.exec_cmd("pw-play --volume=0.25 ~/.config/hypr/parry-ultrakill.wav")
     hl.config({ decoration = { screen_shader = os.getenv("HOME") .. "/.config/hypr/flash.frag" } })
     hl.timer(function()
         hl.config({ decoration = { screen_shader = "" } })
