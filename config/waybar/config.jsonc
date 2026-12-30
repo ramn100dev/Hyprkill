@@ -104,8 +104,7 @@
     "exec": "~/.config/waybar/scripts/powerprofile-status.sh",
     "return-type": "json",
     "interval": 3,
-    "on-click": "~/.config/waybar/scripts/cycle-power-profile.sh",
-    "on-click-right": "~/.local/bin/gpu-mux-reboot.sh"
+    "on-click": "~/.config/waybar/scripts/cycle-power-profile.sh"
   },
 
   "battery": {

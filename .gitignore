@@ -10,3 +10,13 @@ config/systemd/user/*.service
 *.bak
 *.bak.*
 *.bak-*
+
+# MUX de GPU / modo juego específicos del HP OMEN (se mantienen fuera del repo)
+bin/gpu-mode
+bin/gpu-mux-*.sh
+bin/game-mode
+config/waybar/scripts/gamemode-status.sh
+system/gpu-mux-state
+system/hyprkill-gpu-mux
+system/hyprland-session
+system/hyprland-gpu.desktop
